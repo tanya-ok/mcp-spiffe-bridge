@@ -4,7 +4,7 @@
 
 Requires Node.js 26 and the pnpm version pinned in `package.json`.
 
-```sh
+```fish
 pnpm install --frozen-lockfile
 lefthook install   # pre-commit: biome on staged files and a staged gitleaks scan
 ```
@@ -18,13 +18,14 @@ lefthook install   # pre-commit: biome on staged files and a staged gitleaks sca
 - Synthetic identities, certificates and data only. Never commit keys, tokens
   or real trust bundles.
 - Biome is the only linter and formatter.
-- Commits use `type: Capitalized subject` or `type(scope): Capitalized subject`
-  with one of feat, fix, docs, ci, chore, refactor, test, security, perf.
+- Commits use `type(scope): Subject`, subject capitalized, no trailing period,
+  about 50 to 72 characters. Type is one of feat, fix, docs, ci, chore, refactor,
+  test, security (never sec), perf.
 - Never bypass hooks.
 
 ## Before a pull request
 
-```sh
+```fish
 pnpm exec biome ci .
 pnpm typecheck
 pnpm test
