@@ -43,7 +43,7 @@ open row needs the maintainer's account, infrastructure or decision.
 | 21 | Release job built with `id-token` and repacked on publish | Low | Build job without `id-token`; publish job uploads the checked tarball. Inactive |
 | 22 | Biome configuration broke `biome ci` | Medium | Migrated to the 2.6 schema |
 | 23 | No real SPIRE federation run | Medium | [SPIRE bench](spire-bench.md), 18 of 18 checks |
-| 24 | Installed-package verifier and strict docs build not rerun | Low | Both pass on 2026-11-26 ([publication readiness](publication-readiness.md)) |
+| 24 | Installed-package verifier and strict docs build not rerun | Low | Both pass on 2026-11-26 ([publication readiness](https://github.com/tanya-ok/mcp-spiffe-bridge/blob/main/docs/publication-readiness.md)) |
 
 ## Open, needs the maintainer
 
