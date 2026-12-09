@@ -54,4 +54,4 @@ When dependencies are available, run typecheck, tests, lint, and build, then tes
 
 ## Task tracking checkpoint
 
-The [2026-10-07 portfolio checkpoint](https://github.com/tanya-ok/mcp-svid-auth/blob/main/docs/portfolio-checkpoint-2026-10-07.md) reconciles this plan with local beads tasks. Use `bd --sandbox ready` before starting work and update task status and validation evidence as work progresses. Public task snapshots are in `.beads/issues.jsonl`; local databases stay untracked. Remote synchronization is disabled.
+The [2026-10-07 portfolio checkpoint](https://github.com/tanya-ok/mcp-svid-auth/blob/main/docs/portfolio-checkpoint-2026-10-07.md) reconciles this plan with local beads tasks. Use `bd --sandbox ready` before starting work and update task status and validation evidence as work progresses. Remote synchronization is disabled.
