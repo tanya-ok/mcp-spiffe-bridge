@@ -80,7 +80,7 @@
   "devDependencies": {
     "@biomejs/biome": "~2.6.10",
     "@modelcontextprotocol/sdk": "^1.32.2",
-    "@peculiar/x509": "^2.2.0",
+    "@peculiar/x509": "^3.1.0",
     "@types/node": "^26.6.11",
     "reflect-metadata": "^0.2.2",
     "tsup": "^9.0.0",
