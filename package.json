@@ -1,6 +1,6 @@
 {
   "name": "mcp-spiffe-bridge",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "SPIFFE/SPIRE workload identity for MCP servers: mTLS, SVID-based caller authentication and audit logging.",
   "keywords": [
     "mcp",
@@ -49,8 +49,7 @@
     "node": ">=26"
   },
   "publishConfig": {
-    "access": "public",
-    "provenance": true
+    "access": "public"
   },
   "packageManager": "pnpm@12.14.0",
   "scripts": {

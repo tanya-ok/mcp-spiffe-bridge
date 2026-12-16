@@ -18,7 +18,7 @@ npm pack --pack-destination "$DEMO_DIR"
 mkdir "$DEMO_DIR/consumer"
 printf '{"private":true}\n' > "$DEMO_DIR/consumer/package.json"
 npm install --prefix "$DEMO_DIR/consumer" --ignore-scripts --no-audit --no-fund \
-  "$DEMO_DIR/mcp-spiffe-bridge-0.0.1.tgz"
+  "$DEMO_DIR/mcp-spiffe-bridge-0.1.0.tgz"
 node scripts/verify-installed.mjs "$DEMO_DIR/consumer"
 ```
 
@@ -44,6 +44,3 @@ rm -r "$DEMO_DIR"
 Server certificate validation stays enabled. Certificates use `example.org`
 SPIFFE IDs and are generated at runtime; no real keys or Workload API socket are
 needed. The verifier opens only a temporary loopback listener.
-
-!!! note "Not published to npm"
-    The package is not published to npm yet.

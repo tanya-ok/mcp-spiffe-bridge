@@ -1,6 +1,6 @@
 # Publishes to npm with provenance from a published GitHub release.
-# Inactive until the owner configures npm trusted publishing for this
-# repository and creates the `npm` environment with required reviewers.
+# Needs an npm trusted publisher for this workflow and the `npm` environment
+# with required reviewers.
 # The build job has no id-token; the publish job only uploads the checked tarball.
 name: release
 

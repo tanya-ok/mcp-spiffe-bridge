@@ -10,7 +10,7 @@ real [SPIRE bench](spire-bench.md). It does not mean released.
 | State | Count |
 |---|---|
 | Closed in code and tested | 24 |
-| Open, needs the maintainer | 6 |
+| Open, needs the maintainer | 5 |
 | Boundaries by design | 3 |
 
 The library is not declared production-ready while any open row remains. Every
@@ -49,9 +49,8 @@ open row needs the maintainer's account, infrastructure or decision.
 
 | # | Gap | Severity | Needs | Plan |
 |---|---|---|---|---|
-| 25 | Not published to npm | High | npm account | Package name ownership and a release through `.github/workflows/release.yml` |
+| 25 | No release published through the workflow | High | npm account | Release 0.1.0 through `.github/workflows/release.yml` |
 | 26 | Provenance not exercised | Medium | npm account | Configure npm trusted publishing for the repository and an `npm` environment with required reviewers |
-| 27 | Version still 0.0.1 | Medium | Decision | Choose the first release version; `CHANGELOG.md` lists the intended API |
 | 28 | Independent security review of this revision | High | Decision | Review chain binding, CRL scopes, the audit failure policy and the drain rule |
 | 29 | Shared Kubernetes lab not rerun on this revision | Medium | Infrastructure | The lab belongs to the sibling `mcp-svid-auth` project and its VM; rerun it there |
 | 30 | Remote CI and private vulnerability reporting for the latest commits | Low | Maintainer | Push the branch and enable reporting in the repository settings |

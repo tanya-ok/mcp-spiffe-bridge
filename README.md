@@ -15,34 +15,23 @@ and rotate automatically.
 
 ## Status
 
-- `package.json` version 0.0.1, unreleased. [CHANGELOG.md](CHANGELOG.md)
-  lists the API intended for the first release; the version number is the
-  maintainer's decision.
-- Not published to npm yet. Install from a local checkout.
-- Code-level gaps are closed and tested, including on a real two-domain SPIRE
-  federation [bench](docs/spire-bench.md). Not declared production-ready until
-  the maintainer-owned gates in [production readiness](docs/production-readiness.md)
-  are closed: independent review, npm publication and the version decision.
+- Version 0.x. Breaking changes bump the minor version; [CHANGELOG.md](CHANGELOG.md)
+  lists which parts of the API are stable.
+- Tested in CI and on a real two-domain SPIRE federation
+  [bench](docs/spire-bench.md).
+- No independent security review yet, so the library is not declared
+  production-ready. Open items are in
+  [production readiness](docs/production-readiness.md).
 
 ## Requirements
 
 - Node.js 26 or newer
-- pnpm 12, pinned through `packageManager`
 - A SPIRE agent Workload API socket, or synthetic certificates for local tests
 
-## Install from a local checkout
+## Install
 
 ```sh
-pnpm install --frozen-lockfile
-pnpm build
-mkdir -p /tmp/mcp-spiffe-bridge
-npm pack --pack-destination /tmp/mcp-spiffe-bridge
-```
-
-Then, in the consuming project:
-
-```sh
-npm install /tmp/mcp-spiffe-bridge/mcp-spiffe-bridge-0.0.1.tgz
+npm install mcp-spiffe-bridge
 ```
 
 `@modelcontextprotocol/sdk` `>=1.32.0 <2.0.0` is an optional peer dependency.
@@ -160,7 +149,10 @@ Details: [operations](docs/operations.md), [credential lifecycle](docs/credentia
 
 ## Development
 
+Uses the pnpm version pinned in `packageManager`.
+
 ```sh
+pnpm install --frozen-lockfile
 pnpm test
 pnpm typecheck
 pnpm lint

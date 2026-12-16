@@ -8,7 +8,7 @@ for security problems.
 
 ## Supported versions
 
-Only the latest commit on `main` is supported. Version 0 has no backports.
+Only the latest 0.x release is supported. Version 0 has no backports.
 Node.js 26 or newer is required (`engines.node >=26`), a deliberate support
 decision.
 

@@ -44,4 +44,4 @@ flowchart TB
 [Production readiness](production-readiness.md){ .overview-link }
 
 !!! note "Scope"
-    Authentication only; not published to npm yet. Tool permissions remain a separate OAuth boundary.
+    Authentication only. Tool permissions remain a separate OAuth boundary.

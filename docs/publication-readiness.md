@@ -4,10 +4,8 @@ This page defines acceptance criteria, not an approval badge. Publication stays
 separate from local preparation. No remote deployment is implied by a successful
 local documentation build.
 
-!!! note "Not published to npm"
-    The package is not published to npm yet. Publication is a separate
-    maintainer decision. Remaining release gates are tracked in
-    [production readiness](production-readiness.md).
+Each npm release is a separate maintainer decision. Remaining gates are tracked
+in [production readiness](production-readiness.md).
 
 ## Reproduce the project
 
