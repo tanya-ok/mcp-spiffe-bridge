@@ -1,4 +1,5 @@
-# Publishes to npm with provenance from a published GitHub release.
+# Stages a release on npm with provenance from a published GitHub release.
+# The maintainer approves the staged version on npm with 2FA.
 # Needs an npm trusted publisher for this workflow and the `npm` environment
 # with required reviewers.
 # The build job has no id-token; the publish job only uploads the checked tarball.
@@ -77,8 +78,8 @@ jobs:
         env:
           TARBALL: ${{ needs.build.outputs.tarball }}
         run: sha256sum --check "$TARBALL.sha256"
-      - name: Publish the exact checked tarball
+      - name: Stage the exact checked tarball
         working-directory: release
         env:
           TARBALL: ${{ needs.build.outputs.tarball }}
-        run: npm publish "./$TARBALL" --provenance --access public --ignore-scripts
+        run: npm stage publish "./$TARBALL" --provenance --access public --ignore-scripts
