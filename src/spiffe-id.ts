@@ -105,27 +105,30 @@ function matchesOne(idFull: string, matcher: string): boolean {
   if (!matcher.includes('*')) {
     return idFull === matcher;
   }
-  const re = globToRegExp(matcher);
-  return re.test(idFull);
+  return matchesGlob(idFull, matcher);
 }
 
-function globToRegExp(glob: string): RegExp {
-  let out = '^';
+// Tracks every reachable position in `value`, so cost is bounded by value length times glob length.
+function matchesGlob(value: string, glob: string): boolean {
+  let reachable = new Array<boolean>(value.length + 1).fill(false);
+  reachable[0] = true;
   for (let i = 0; i < glob.length; i++) {
-    const c = glob[i];
-    if (c === '*') {
-      if (glob[i + 1] === '*') {
-        out += '.*';
-        i++;
-      } else {
-        out += '[^/]*';
+    const next = new Array<boolean>(value.length + 1).fill(false);
+    if (glob[i] === '*') {
+      const crossesSegments = glob[i + 1] === '*';
+      if (crossesSegments) i++;
+      let open = false;
+      for (let j = 0; j <= value.length; j++) {
+        if (!crossesSegments && value[j - 1] === '/') open = false;
+        open = open || reachable[j] === true;
+        next[j] = open;
       }
-    } else if (c !== undefined && /[.+?^${}()|[\]\\]/.test(c)) {
-      out += `\\${c}`;
-    } else if (c !== undefined) {
-      out += c;
+    } else {
+      for (let j = 0; j < value.length; j++) {
+        next[j + 1] = reachable[j] === true && value[j] === glob[i];
+      }
     }
+    reachable = next;
   }
-  out += '$';
-  return new RegExp(out);
+  return reachable[value.length] === true;
 }

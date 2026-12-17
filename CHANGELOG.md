@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Caller matchers with wildcards are compared directly instead of through a
+  generated regular expression. The matching rules are unchanged.
+
 ## [0.1.0]
 
 First release. Not independently reviewed; CRL support is experimental.

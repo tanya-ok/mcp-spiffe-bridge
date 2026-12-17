@@ -85,7 +85,8 @@ http
         crls: s.crls?.length ?? 0,
       };
     } catch (err) {
-      svid = { error: String(err?.code ?? err) };
+      console.error(err);
+      svid = { error: 'svid_unavailable' };
     }
     res.setHeader('Content-Type', 'application/json');
     res.end(JSON.stringify({ ready: bridge.isReady(), counts, svid, audit: audit.stats() }));
