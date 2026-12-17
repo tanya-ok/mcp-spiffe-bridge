@@ -1,16 +1,16 @@
 # Production readiness
 
 Gaps between the library and a dependency a team can run in production, as of
-2026-11-26 on branch `feat/production-readiness`. "Closed" means implemented
-and pinned by tests in this repository; items marked "Bench" also passed on the
-real [SPIRE bench](spire-bench.md). It does not mean released.
+2026-12-17, version 0.1.0. "Closed" means implemented and pinned by tests in
+this repository, or done as the evidence column states; items marked "Bench"
+also passed on the real [SPIRE bench](spire-bench.md).
 
 ## Summary
 
 | State | Count |
 |---|---|
-| Closed in code and tested | 24 |
-| Open, needs the maintainer | 5 |
+| Closed | 27 |
+| Open, needs the maintainer | 2 |
 | Boundaries by design | 3 |
 
 The library is not declared production-ready while any open row remains. Every
@@ -44,16 +44,16 @@ open row needs the maintainer's account, infrastructure or decision.
 | 22 | Biome configuration broke `biome ci` | Medium | Migrated to the 2.6 schema |
 | 23 | No real SPIRE federation run | Medium | [SPIRE bench](spire-bench.md), 18 of 18 checks |
 | 24 | Installed-package verifier and strict docs build not rerun | Low | Both pass on 2026-11-26 ([publication readiness](https://github.com/tanya-ok/mcp-spiffe-bridge/blob/main/docs/publication-readiness.md)) |
+| 25 | No release published through the workflow | High | [0.1.0 on npm](https://www.npmjs.com/package/mcp-spiffe-bridge), published on 2026-12-17 by `.github/workflows/release.yml` |
+| 26 | Provenance not exercised | Medium | 0.1.0 carries a provenance attestation; `npm audit signatures` verifies it |
+| 30 | Remote CI and private vulnerability reporting | Low | CI passes on `main`; private reporting is enabled |
 
 ## Open, needs the maintainer
 
 | # | Gap | Severity | Needs | Plan |
 |---|---|---|---|---|
-| 25 | No release published through the workflow | High | npm account | Release 0.1.0 through `.github/workflows/release.yml` |
-| 26 | Provenance not exercised | Medium | npm account | Configure npm trusted publishing for the repository and an `npm` environment with required reviewers |
 | 28 | Independent security review of this revision | High | Decision | Review chain binding, CRL scopes, the audit failure policy and the drain rule |
 | 29 | Shared Kubernetes lab not rerun on this revision | Medium | Infrastructure | The lab belongs to the sibling `mcp-svid-auth` project and its VM; rerun it there |
-| 30 | Remote CI and private vulnerability reporting for the latest commits | Low | Maintainer | Push the branch and enable reporting in the repository settings |
 
 ## Boundaries by design
 

@@ -45,5 +45,8 @@ changes and check them with `zensical build --strict` (see
    `CHANGELOG.md`, and merge to `main`.
 2. Create a GitHub release with the tag `v<version>`. The release workflow
    checks the tag, runs the full checks and packs the tarball.
-3. Approve the `npm` environment. The workflow publishes the checked tarball
-   with provenance.
+3. Approve the `npm` environment. The workflow stages the checked tarball on
+   npm with provenance.
+4. Review the staged version with `npm stage list mcp-spiffe-bridge` and
+   `npm stage view <stage-id>`, then publish it with
+   `npm stage approve <stage-id>`, which asks for 2FA.

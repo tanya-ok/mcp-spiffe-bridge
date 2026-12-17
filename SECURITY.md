@@ -3,8 +3,7 @@
 ## Reporting a vulnerability
 
 Use GitHub private vulnerability reporting (Security tab, "Report a
-vulnerability") once the maintainer has enabled it. Do not open public issues
-for security problems.
+vulnerability"). Do not open public issues for security problems.
 
 ## Supported versions
 
