@@ -5,7 +5,7 @@ import {
   parseSpiffeId,
   spiffeIdEquals,
 } from '../src/spiffe-id.js';
-import type { SpiffeId } from '../src/types.js';
+import type { SpiffeId, SpiffeIdString } from '../src/types.js';
 
 function mustParse(input: string): SpiffeId {
   const id = parseSpiffeId(input);
@@ -110,6 +110,26 @@ describe('caller matcher rules', () => {
     ['spiffe://example.org/*/**', false],
   ])('%s valid=%s', (matcher, ok) => {
     expect(isValidCallerMatcher(matcher)).toBe(ok);
+  });
+  it.each([
+    ['spiffe://example.org/agent/a', 'spiffe://example.org/agent/*', true],
+    ['spiffe://exampleXorg/agent/a', 'spiffe://example.org/agent/*', false],
+    ['spiffe://example.org.evil.test/agent/a', 'spiffe://example.org/agent/*', false],
+    ['spiffe://example.org/agent/v1.2', 'spiffe://example.org/agent/v1.*', true],
+    ['spiffe://example.org/agent/v1x2', 'spiffe://example.org/agent/v1.*', false],
+    ['spiffe://example.org/agent/a+b', 'spiffe://example.org/agent/a+*', true],
+    ['spiffe://example.org/agent/aab', 'spiffe://example.org/agent/a+*', false],
+    ['spiffe://example.org/agent/a/run', 'spiffe://example.org/agent/*/run', true],
+    ['spiffe://example.org/agent/a/b/run', 'spiffe://example.org/agent/*/run', false],
+    ['spiffe://example.org/agent/a/b/run', 'spiffe://example.org/agent/**/run', true],
+    ['spiffe://example.org/agent/a/running', 'spiffe://example.org/agent/**/run', false],
+  ])('%s against %s is %s', (caller, matcher, ok) => {
+    // parseSpiffeId refuses uppercase trust domains, so build that one by hand.
+    const parsed = parseSpiffeId(caller) ?? {
+      ...id('spiffe://example.org/agent/a'),
+      full: caller as SpiffeIdString,
+    };
+    expect(matchesAllowlist(parsed, [matcher])).toBe(ok);
   });
   it('never matches through an invalid matcher at runtime', () => {
     expect(matchesAllowlist(id('spiffe://partner.example.net/a/b'), ['spiffe://*/**'])).toBe(false);
