@@ -38,3 +38,12 @@ the real SPIRE bench, `pnpm run bench:spire` (Lima, see
 [docs/spire-bench.md](docs/spire-bench.md)). Update the docs when behavior
 changes and check them with `zensical build --strict` (see
 `requirements-docs.txt`).
+
+## Releasing (maintainer)
+
+1. Set the version in `package.json`, add the version and its date to
+   `CHANGELOG.md`, and merge to `main`.
+2. Create a GitHub release with the tag `v<version>`. The release workflow
+   checks the tag, runs the full checks and packs the tarball.
+3. Approve the `npm` environment. The workflow publishes the checked tarball
+   with provenance.

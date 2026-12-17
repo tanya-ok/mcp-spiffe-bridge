@@ -6,11 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-`package.json` is still 0.0.1. The section below describes the API intended for
-the first tagged release; the version number of that release is the
-maintainer's decision.
+## [0.1.0]
 
-### API stability for the first release
+First release. Not independently reviewed; CRL support is experimental.
+
+### API stability
 
 - Stable within the first minor line: `createMcpSpiffeBridge`, `BridgeOptions`
   and its nested option types, `getCallerIdentity`, `getCallContext`, the error
@@ -52,8 +52,8 @@ maintainer's decision.
 - `BridgeMetrics` hooks for handshakes, refusals, audit drops, rotation,
   reconnects and request authentication time.
 - `transport.minTlsVersion` to opt in to TLS 1.2.
-- `pnpm run check:package` tarball verification in CI, `publishConfig` with
-  provenance and an inactive two-job release workflow.
+- `pnpm run check:package` tarball verification in CI and a two-job release
+  workflow that publishes to npm with provenance.
 - MCP SDK Streamable HTTP integration tests, and a real two-domain SPIRE
   federation bench (`pnpm run bench:spire`).
 - Installed package demo, CI workflow, gitleaks rules, lefthook pre-commit
@@ -96,3 +96,6 @@ maintainer's decision.
 - Without `federatedTrustDomains`, only the local trust domain is accepted.
   Foreign `allowedTrustDomains` entries that are not federated fail at startup.
 - A failed authentication audit write refuses the request with 503.
+
+[Unreleased]: https://github.com/tanya-ok/mcp-spiffe-bridge/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/tanya-ok/mcp-spiffe-bridge/releases/tag/v0.1.0
