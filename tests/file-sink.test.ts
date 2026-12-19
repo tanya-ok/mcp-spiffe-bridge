@@ -310,4 +310,23 @@ describe('FileAuditLogger', () => {
     expect((await lines(path)).map((e) => e.request_id)).toEqual(['request-1', 'request-3']);
     await sink.close();
   });
+
+  it('rejects a batch whose file was removed during the write', async () => {
+    const path = join(dir, 'audit.jsonl');
+    const sink = new FileAuditLogger({ path, groupCommitMs: 0, retryInitialMs: 10 });
+    await sink.log(event(1));
+    const probe = await open(join(dir, 'probe'), 'w');
+    const proto = Object.getPrototypeOf(probe) as { sync: () => Promise<void> };
+    await probe.close();
+    const real = proto.sync;
+    vi.spyOn(proto, 'sync').mockImplementationOnce(async function (this: unknown) {
+      await rm(path);
+      await real.call(this);
+    });
+    await expect(sink.log(event(2))).rejects.toThrow('audit file was removed during the write');
+    await vi.waitFor(() => expect(sink.healthy()).toBe(true), { timeout: 2000 });
+    await sink.log(event(3));
+    expect((await lines(path)).map((e) => e.request_id)).toEqual(['request-3']);
+    await sink.close();
+  });
 });

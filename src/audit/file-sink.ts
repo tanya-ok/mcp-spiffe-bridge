@@ -223,6 +223,10 @@ export class FileAuditLogger implements AuditLogger {
         this.torn = offset > 0 && data[offset - 1] !== 0x0a;
       }
       await handle.sync();
+      // Removed while writing: the batch is on an inode no path names any more.
+      if ((await handle.stat()).nlink === 0) {
+        throw new AuditDeliveryError('audit file was removed during the write');
+      }
       this.retries = 0;
       this.written += batch.length + unauth.length;
       for (const p of batch) p.resolve();

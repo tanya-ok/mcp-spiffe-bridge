@@ -31,6 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `crlScope: 'per-trust-domain'`: a CRL that names a CA of the caller's domain
   but cannot be verified is treated as unusable and the caller is refused.
 - After a short write, the next audit event starts on its own line.
+- A batch written to an audit file that was removed during the write is
+  rejected instead of being reported as delivered.
 - The directory entry of a newly created audit file is synced to disk.
 
 ## [0.1.0]
