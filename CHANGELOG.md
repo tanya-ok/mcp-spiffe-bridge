@@ -19,6 +19,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `FileAuditLogger` refuses a file with more than one hard link and no longer
   blocks on a FIFO at the audit path.
 
+- A `svid_rotated` audit write is tried three times before the
+  `audit.backgroundFailure` policy applies, so a transient sink error no longer
+  stops the listener.
+- After a failed write, `FileAuditLogger` reports healthy again only once a
+  one-byte newline write and fsync succeed. The audit file can therefore
+  contain empty lines.
+
 ### Fixed
 
 - `crlScope: 'per-trust-domain'`: a CRL that names a CA of the caller's domain

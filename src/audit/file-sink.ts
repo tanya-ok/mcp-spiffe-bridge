@@ -61,6 +61,7 @@ export class FileAuditLogger implements AuditLogger {
   private failure: AuditDeliveryError | null = null;
   private closed = false;
   private torn = false;
+  private probe = false;
   private chain: Promise<void> = Promise.resolve();
   private flushTimer: NodeJS.Timeout | null = null;
   private flushScheduled = false;
@@ -134,6 +135,13 @@ export class FileAuditLogger implements AuditLogger {
       await this.closeHandle();
       try {
         await this.openHandle();
+        // After a failed write, an open alone proves nothing (a full disk still opens).
+        if (this.probe && this.handle) {
+          await this.handle.write('\n');
+          await this.handle.sync();
+          this.torn = false;
+          this.probe = false;
+        }
         this.failure = null;
         this.clearRetry();
       } catch (err) {
@@ -195,6 +203,7 @@ export class FileAuditLogger implements AuditLogger {
     this.unauth = [];
     if (batch.length === 0 && unauth.length === 0) return;
     this.inflight = batch.length;
+    let writing = false;
     try {
       if (this.failure) throw this.failure;
       await this.ensureCurrentFile();
@@ -204,6 +213,7 @@ export class FileAuditLogger implements AuditLogger {
       const lines = unauth.join('') + batch.map((p) => p.line).join('');
       const data = Buffer.from(this.torn ? `\n${lines}` : lines, 'utf8');
       let offset = 0;
+      writing = true;
       try {
         while (offset < data.length) {
           const { bytesWritten } = await handle.write(data, offset, data.length - offset);
@@ -217,6 +227,7 @@ export class FileAuditLogger implements AuditLogger {
       this.written += batch.length + unauth.length;
       for (const p of batch) p.resolve();
     } catch (err) {
+      if (writing) this.probe = true;
       this.fail(err, 'audit write failed');
       const failure = this.failure as AuditDeliveryError;
       this.dropped += unauth.length + this.unauth.splice(0).length;

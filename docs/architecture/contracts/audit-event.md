@@ -69,4 +69,7 @@ Metrics `reason` labels use the lowercase code for request refusals
   with 503.
 - Handshake denials use a separate, rate-limited channel and may be dropped;
   drops are counted (`audit_dropped` metric, `stats()`), never silent.
-- `svid_rotated` follows `audit.backgroundFailure` (default `fail-closed`).
+- `svid_rotated` follows `audit.backgroundFailure` (default `fail-closed`) after
+  three write attempts.
+- A file written by `FileAuditLogger` can contain empty lines after a write
+  failure. Readers skip them.

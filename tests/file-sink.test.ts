@@ -291,4 +291,23 @@ describe('FileAuditLogger', () => {
     expect((JSON.parse(rows[2] as string) as SpiffeAuditEvent).request_id).toBe('request-3');
     await sink.close();
   });
+
+  it('stays unhealthy after a failed write until a probe write succeeds', async () => {
+    const path = join(dir, 'audit.jsonl');
+    const sink = new FileAuditLogger({ path, groupCommitMs: 0, retryInitialMs: 10 });
+    await sink.log(event(1));
+    const probe = await open(join(dir, 'probe'), 'w');
+    const proto = Object.getPrototypeOf(probe) as { write: () => Promise<unknown> };
+    await probe.close();
+    const full = () => Object.assign(new Error('ENOSPC'), { code: 'ENOSPC' });
+    const spy = vi.spyOn(proto, 'write').mockRejectedValue(full());
+    await expect(sink.log(event(2))).rejects.toThrow(AuditDeliveryError);
+    await vi.waitFor(() => expect(spy.mock.calls.length).toBeGreaterThanOrEqual(3));
+    expect(sink.healthy()).toBe(false);
+    spy.mockRestore();
+    await vi.waitFor(() => expect(sink.healthy()).toBe(true), { timeout: 2000 });
+    await sink.log(event(3));
+    expect((await lines(path)).map((e) => e.request_id)).toEqual(['request-1', 'request-3']);
+    await sink.close();
+  });
 });
