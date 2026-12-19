@@ -179,4 +179,20 @@ describe('SpiffeValidator', () => {
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error.code).toBe('SVID_INVALID');
   });
+  it('reads the SPIFFE ID only from a single URI SAN', async () => {
+    const { extractSpiffeUriFromSan } = await import('../src/svid/validator.js');
+    expect(extractSpiffeUriFromSan('URI:spiffe://example.org/a, DNS:localhost')).toBe(
+      'spiffe://example.org/a',
+    );
+    expect(
+      extractSpiffeUriFromSan('URI:spiffe://example.org/a, URI:https://example.org'),
+    ).toBeNull();
+    expect(
+      extractSpiffeUriFromSan('URI:spiffe://example.org/a, URI:spiffe://example.org/b'),
+    ).toBeNull();
+    expect(extractSpiffeUriFromSan('URI:https://example.org')).toBeNull();
+    expect(
+      extractSpiffeUriFromSan('DNS:"x\\u002c URI:spiffe://example.org/admin\\u002c y"'),
+    ).toBeNull();
+  });
 });

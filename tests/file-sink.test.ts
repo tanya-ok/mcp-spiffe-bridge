@@ -1,5 +1,7 @@
+import { execFile } from 'node:child_process';
 import {
   chmod,
+  link,
   mkdir,
   mkdtemp,
   open,
@@ -14,6 +16,7 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { promisify } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FileAuditLogger } from '../src/audit/file-sink.js';
 import { AuditDeliveryError } from '../src/errors.js';
@@ -103,7 +106,7 @@ describe('FileAuditLogger', () => {
     const second = sink.log(event(2));
     await expect(first).rejects.toMatchObject({ code: 'AUDIT_DELIVERY_FAILED' });
     await expect(second).rejects.toThrow(AuditDeliveryError);
-    await expect(sink.log(event(3))).rejects.toThrow('audit write failed');
+    await expect(sink.log(event(3))).rejects.toThrow('audit file unavailable');
     await expect(sink.reopen()).rejects.toThrow('audit file unavailable');
     await expect(sink.log(event(4))).rejects.toThrow(AuditDeliveryError);
     await sink.close();
@@ -237,5 +240,55 @@ describe('FileAuditLogger', () => {
     await sink.close();
     const after = await readdir('/dev/fd').catch(() => null);
     if (fds && after) expect(after.length).toBeLessThan(fds.length);
+  });
+  it('reports unhealthy before the first event when the file is not acceptable', async () => {
+    const loose = join(dir, 'loose.jsonl');
+    await writeFile(loose, '', { mode: 0o644 });
+    await chmod(loose, 0o644);
+    const sink = new FileAuditLogger({ path: loose });
+    await vi.waitFor(() => expect(sink.healthy()).toBe(false), { timeout: 2000 });
+    await sink.close();
+  });
+
+  it('refuses a FIFO without blocking and a file with a second hard link', async () => {
+    const fifo = join(dir, 'fifo.jsonl');
+    await promisify(execFile)('mkfifo', ['-m', '600', fifo]);
+    const fifoSink = new FileAuditLogger({ path: fifo });
+    await expect(fifoSink.log(event(1))).rejects.toThrow(AuditDeliveryError);
+    await fifoSink.close();
+
+    const other = join(dir, 'other.jsonl');
+    await writeFile(other, '', { mode: 0o600 });
+    await link(other, join(dir, 'linked.jsonl'));
+    const linked = new FileAuditLogger({ path: join(dir, 'linked.jsonl') });
+    await expect(linked.log(event(1))).rejects.toThrow(/hard links/);
+    await linked.close();
+    expect(await readFile(other, 'utf8')).toBe('');
+  });
+
+  it('keeps a fragment of a short write on its own line', async () => {
+    const path = join(dir, 'audit.jsonl');
+    const sink = new FileAuditLogger({ path, groupCommitMs: 0, retryInitialMs: 10 });
+    await sink.log(event(1));
+    const probe = await open(join(dir, 'probe'), 'w');
+    const proto = Object.getPrototypeOf(probe) as {
+      write: (data: Buffer, offset: number, length: number) => Promise<{ bytesWritten: number }>;
+    };
+    await probe.close();
+    const real = proto.write;
+    const spy = vi.spyOn(proto, 'write');
+    spy.mockImplementationOnce(function (this: unknown, data: Buffer, offset: number) {
+      return real.call(this, data, offset, 7);
+    });
+    spy.mockRejectedValueOnce(Object.assign(new Error('ENOSPC'), { code: 'ENOSPC' }));
+    await expect(sink.log(event(2))).rejects.toThrow(AuditDeliveryError);
+    await vi.waitFor(() => expect(sink.healthy()).toBe(true), { timeout: 2000 });
+    await sink.log(event(3));
+    const text = await readFile(path, 'utf8');
+    const rows = text.split('\n').filter(Boolean);
+    expect(rows).toHaveLength(3);
+    expect(rows[1]).toHaveLength(7);
+    expect((JSON.parse(rows[2] as string) as SpiffeAuditEvent).request_id).toBe('request-3');
+    await sink.close();
   });
 });

@@ -166,9 +166,10 @@ export function extractSpiffeUriFromSan(san: string | undefined): string | null 
   if (!san) return null;
   const entries = san.split(',').map((s) => s.trim());
   const uris = entries.filter((e) => e.startsWith('URI:')).map((e) => e.slice('URI:'.length));
-  const spiffeUris = uris.filter((u) => u.startsWith('spiffe://'));
-  if (spiffeUris.length !== 1) return null;
-  return spiffeUris[0] ?? null;
+  // X509-SVID: exactly one URI SAN, and it is the SPIFFE ID.
+  if (uris.length !== 1) return null;
+  const uri = uris[0] as string;
+  return uri.startsWith('spiffe://') ? uri : null;
 }
 
 /**

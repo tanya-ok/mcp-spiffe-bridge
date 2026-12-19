@@ -165,9 +165,16 @@ export function checkRevocation(
     return 'unusable CRL in the Workload API snapshot';
   }
   const issuers = path.slice(1);
-  const publishes = crls.some((crl) =>
-    [...issuers, ...domainAnchors].some((ca) => crlIssuedBy(crl, ca)),
-  );
+  const cas = [...issuers, ...domainAnchors];
+  // A CRL that names a CA of this domain but cannot be verified by it is unusable,
+  // not somebody else's: skipping it would switch revocation off.
+  for (const crl of crls) {
+    const named = cas.filter((ca) => ca.ca && crl.issuer.equals(subjectDer(ca)));
+    if (named.length > 0 && !named.some((ca) => crlIssuedBy(crl, ca))) {
+      return 'unusable CRL in the Workload API snapshot';
+    }
+  }
+  const publishes = crls.some((crl) => cas.some((ca) => crlIssuedBy(crl, ca)));
   if (!publishes) return null;
   for (let k = 0; k + 1 < path.length; k++) {
     const child = path[k] as X509Certificate;
