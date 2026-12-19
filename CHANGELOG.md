@@ -10,6 +10,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Caller matchers with wildcards are compared directly instead of through a
   generated regular expression. The matching rules are unchanged.
+- A peer certificate must carry exactly one URI SAN, as the X509-SVID
+  specification requires. A certificate with an additional non-SPIFFE URI SAN
+  is now refused.
+- `FileAuditLogger` opens its file at construction, so a wrong path, owner or
+  mode shows in `healthy()` and `isReady()` before the first event. The retry
+  backoff is reset by a successful write, not by a successful open.
+- `FileAuditLogger` refuses a file with more than one hard link and no longer
+  blocks on a FIFO at the audit path.
+
+### Fixed
+
+- `crlScope: 'per-trust-domain'`: a CRL that names a CA of the caller's domain
+  but cannot be verified is treated as unusable and the caller is refused.
+- After a short write, the next audit event starts on its own line.
+- The directory entry of a newly created audit file is synced to disk.
 
 ## [0.1.0]
 
