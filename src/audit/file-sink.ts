@@ -1,5 +1,7 @@
-import { constants } from 'node:fs';
+import { constants, fsync } from 'node:fs';
 import { type FileHandle, lstat, open } from 'node:fs/promises';
+import { dirname } from 'node:path';
+import { promisify } from 'node:util';
 import { AuditDeliveryError } from '../errors.js';
 import type { AuditLogger, AuditSinkStats, SpiffeAuditEvent } from '../types.js';
 
@@ -18,6 +20,8 @@ export interface FileAuditLoggerOptions {
   readonly retryInitialMs?: number;
   readonly retryMaxMs?: number;
 }
+
+const syncFd = promisify(fsync);
 
 interface Pending {
   readonly line: string;
@@ -56,6 +60,8 @@ export class FileAuditLogger implements AuditLogger {
   private inflight = 0;
   private failure: AuditDeliveryError | null = null;
   private closed = false;
+  private torn = false;
+  private probe = false;
   private chain: Promise<void> = Promise.resolve();
   private flushTimer: NodeJS.Timeout | null = null;
   private flushScheduled = false;
@@ -77,6 +83,10 @@ export class FileAuditLogger implements AuditLogger {
     this.retryInitial = positive(options.retryInitialMs ?? 500, 'retryInitialMs');
     this.retryMax = positive(options.retryMaxMs ?? 30_000, 'retryMaxMs');
     this.tokens = this.rate;
+    // Open now, so a wrong path, owner or mode shows in `healthy()` before the first event.
+    void this.serial(() => this.openHandle()).catch((err) =>
+      this.fail(err, 'audit file unavailable'),
+    );
   }
 
   log(event: SpiffeAuditEvent): Promise<void> {
@@ -125,8 +135,14 @@ export class FileAuditLogger implements AuditLogger {
       await this.closeHandle();
       try {
         await this.openHandle();
+        // After a failed write, an open alone proves nothing (a full disk still opens).
+        if (this.probe && this.handle) {
+          await this.handle.write('\n');
+          await this.handle.sync();
+          this.torn = false;
+          this.probe = false;
+        }
         this.failure = null;
-        this.retries = 0;
         this.clearRetry();
       } catch (err) {
         this.failure = new AuditDeliveryError('audit file unavailable', { cause: err });
@@ -187,21 +203,35 @@ export class FileAuditLogger implements AuditLogger {
     this.unauth = [];
     if (batch.length === 0 && unauth.length === 0) return;
     this.inflight = batch.length;
+    let writing = false;
     try {
       if (this.failure) throw this.failure;
       await this.ensureCurrentFile();
       const handle = this.handle;
       if (!handle) throw new AuditDeliveryError('audit file unavailable');
-      const data = Buffer.from(unauth.join('') + batch.map((p) => p.line).join(''), 'utf8');
+      // A fragment left by an earlier short write gets its own line.
+      const lines = unauth.join('') + batch.map((p) => p.line).join('');
+      const data = Buffer.from(this.torn ? `\n${lines}` : lines, 'utf8');
       let offset = 0;
-      while (offset < data.length) {
-        const { bytesWritten } = await handle.write(data, offset, data.length - offset);
-        offset += bytesWritten;
+      writing = true;
+      try {
+        while (offset < data.length) {
+          const { bytesWritten } = await handle.write(data, offset, data.length - offset);
+          offset += bytesWritten;
+        }
+      } finally {
+        this.torn = offset > 0 && data[offset - 1] !== 0x0a;
       }
       await handle.sync();
+      // Removed while writing: the batch is on an inode no path names any more.
+      if ((await handle.stat()).nlink === 0) {
+        throw new AuditDeliveryError('audit file was removed during the write');
+      }
+      this.retries = 0;
       this.written += batch.length + unauth.length;
       for (const p of batch) p.resolve();
     } catch (err) {
+      if (writing) this.probe = true;
       this.fail(err, 'audit write failed');
       const failure = this.failure as AuditDeliveryError;
       this.dropped += unauth.length + this.unauth.splice(0).length;
@@ -223,18 +253,31 @@ export class FileAuditLogger implements AuditLogger {
   }
 
   private async openHandle(): Promise<void> {
+    // O_NONBLOCK: a FIFO at the path fails the open instead of blocking it.
     const flags =
-      constants.O_WRONLY | constants.O_APPEND | constants.O_CREAT | constants.O_NOFOLLOW;
+      constants.O_WRONLY |
+      constants.O_APPEND |
+      constants.O_CREAT |
+      constants.O_NOFOLLOW |
+      constants.O_NONBLOCK;
     const handle = await open(this.options.path, flags, 0o600);
     try {
       const st = await handle.stat();
       const uid = process.getuid?.();
       if (!st.isFile()) throw new AuditDeliveryError('audit path is not a regular file');
+      if (st.nlink !== 1) throw new AuditDeliveryError('audit file must not have hard links');
       if (uid !== undefined && st.uid !== uid) {
         throw new AuditDeliveryError('audit file is not owned by this user');
       }
       if ((st.mode & 0o077) !== 0) {
         throw new AuditDeliveryError('audit file must not be accessible to group or others');
+      }
+      // Make the directory entry durable, so a new file survives power loss.
+      const dir = await open(dirname(this.options.path), constants.O_RDONLY);
+      try {
+        await syncFd(dir.fd);
+      } finally {
+        await dir.close();
       }
       this.handle = handle;
       this.identity = { dev: st.dev, ino: st.ino };

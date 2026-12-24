@@ -733,6 +733,37 @@ describe('root rotation and established connection policy', () => {
     }
   });
 
+  it('retries a rotation audit write before failing closed', async () => {
+    const ca = await certificates();
+    const own = await ca.issue('spiffe://example.org/mcp/fhir');
+    const peer = await ca.issue(research);
+    const fetcher = new MutableFetcher(own);
+    const port = await freePort();
+    let rotations = 0;
+    const audit = {
+      log: vi.fn((event: { event_type: string }) => {
+        if (event.event_type === 'svid_rotated' && ++rotations === 1) throw new Error('busy');
+      }),
+    };
+    const transport = new MtlsTransportServer({
+      fetcher,
+      validator: new SpiffeValidator({ allowedCallers: [research], minTtlSeconds: 5 }, fetcher),
+      audit,
+      transport: { mode: 'mtls-server', sse: { host: '127.0.0.1', port } },
+    });
+    transport.setAuthorizedHandler((_req, res) => res.end('served'));
+    await transport.start();
+    try {
+      fetcher.update(await ca.issue('spiffe://example.org/mcp/fhir'));
+      await vi.waitFor(() => expect(rotations).toBe(2));
+      expect(transport.isAuditFailed()).toBe(false);
+      expect(transport.isReady()).toBe(true);
+      expect(await request(port, fetcher.current, peer)).toEqual({ status: 200, body: 'served' });
+    } finally {
+      await transport.stop();
+    }
+  });
+
   it('fails closed on a synchronous rotation audit throw by default', async () => {
     const ca = await certificates();
     const own = await ca.issue('spiffe://example.org/mcp/fhir');

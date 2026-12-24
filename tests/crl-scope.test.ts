@@ -141,4 +141,19 @@ describe('checkRevocation', () => {
       'unusable CRL in the Workload API snapshot',
     );
   });
+  it('refuses a CRL that names a CA of the domain but does not verify', async () => {
+    const { X509Certificate } = await import('node:crypto');
+    const root = await syntheticCa();
+    const peer = await root.issue(localCaller);
+    const path = [...peer.certChain, root.der].map((d) => new X509Certificate(Buffer.from(d)));
+    const anchors = [new X509Certificate(Buffer.from(root.der))];
+    const serial = (path[0] as InstanceType<typeof X509Certificate>).serialNumber;
+    const good = await root.crl([serial]);
+    expect(checkRevocation(path, anchors, [good], new Date())).toBe('certificate revoked');
+    const forged = new Uint8Array(good);
+    forged[forged.length - 1] = (forged[forged.length - 1] as number) ^ 0xff;
+    expect(checkRevocation(path, anchors, [forged], new Date())).toBe(
+      'unusable CRL in the Workload API snapshot',
+    );
+  });
 });

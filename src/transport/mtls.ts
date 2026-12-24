@@ -361,19 +361,34 @@ export class MtlsTransportServer {
   }
 
   /**
-   * Audit an event that has no request to refuse. Under `fail-closed` a failed
-   * write stops the listener from serving until `clearAuditFailure()`.
+   * Audit an event that has no request to refuse. The write is retried a few
+   * times, so a transient sink error does not stop the listener. Under
+   * `fail-closed` a write that still fails stops the listener from serving
+   * until `clearAuditFailure()`.
    */
   private backgroundAudit(build: () => SpiffeAuditEvent, kind: string): void {
-    void Promise.resolve()
-      .then(() => this.opts.audit.log(build()))
-      .catch(() => {
-        process.stderr.write(`bridge: ${kind} audit unavailable\n`);
-        if ((this.opts.auditBackgroundFailure ?? 'fail-closed') === 'fail-closed') {
-          this.auditFailed = true;
-          this.disconnect();
-        }
-      });
+    let event: SpiffeAuditEvent | null = null;
+    const attempt = (n: number): Promise<void> =>
+      Promise.resolve()
+        .then(() => {
+          event ??= build();
+          return this.opts.audit.log(event);
+        })
+        .catch((err) => {
+          const delay = BACKGROUND_AUDIT_RETRY_MS[n];
+          if (delay === undefined || this.server === null) throw err;
+          return new Promise<void>((resolve) => setTimeout(resolve, delay).unref()).then(() =>
+            attempt(n + 1),
+          );
+        });
+    void attempt(0).catch(() => {
+      if (this.server === null) return;
+      process.stderr.write(`bridge: ${kind} audit unavailable\n`);
+      if ((this.opts.auditBackgroundFailure ?? 'fail-closed') === 'fail-closed') {
+        this.auditFailed = true;
+        this.disconnect();
+      }
+    });
   }
 
   /**
@@ -572,6 +587,8 @@ function svidToSecureContextOptions(
 }
 
 const HANDSHAKE_AUDIT_PER_SECOND = 20;
+/** Waits between attempts to write a background audit event. */
+const BACKGROUND_AUDIT_RETRY_MS: readonly number[] = [100, 400];
 
 function socketKey(socket: {
   readonly remoteAddress?: string | undefined;

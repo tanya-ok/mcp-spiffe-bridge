@@ -66,10 +66,12 @@ When a Workload API snapshot does carry CRLs:
 |---|---|
 | Durability | `log()` resolves only after the batch is written and fsynced. `groupCommitMs` (default 5) adds latency, never loses an acknowledged event |
 | File | Opened with `O_NOFOLLOW`; must be a regular file owned by the process user with no group or other permissions. Created with mode 0600 |
-| Failure | A failed write or fsync rejects the batch, refuses later authentication requests with 503 and makes `healthy()` and `isReady()` false. The sink reopens automatically with backoff (500 ms doubling to 30 s) |
+| Failure | A failed write or fsync rejects the batch, refuses later authentication requests with 503 and makes `healthy()` and `isReady()` false. The sink reopens automatically with backoff (500 ms doubling to 30 s). After a failed write it becomes healthy again only once a one-byte newline write and fsync succeed, so the file can contain empty lines; readers skip them |
 | Rotation | Rename the file and call `reopen()`, or let the next write reopen the path when it names a new inode |
 | Handshake denials | Separate queue (default 64) and rate limit (default 20 per second). Excess is dropped and counted in `stats().droppedUnauthenticated` |
-| Background failure | A failed `svid_rotated` write under `fail-closed` stops serving until `bridge.clearAuditFailure()` |
+| Growth | The sink never rotates or caps the file. Unauthenticated peers can add up to `unauthenticatedPerSecond` lines per second (default 20, about 1.7 million lines a day). Rotate the file externally and alert on its size |
+| Removal | A batch written while the file is being removed is rejected, and the request is refused |
+| Background failure | A `svid_rotated` write is tried three times (waits of 100 ms and 400 ms). If it still fails under `fail-closed`, serving stops until `bridge.clearAuditFailure()` |
 
 The event format is the [audit event contract](architecture/contracts/audit-event.md).
 Shipping the file to central storage is the deployment's job.
