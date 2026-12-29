@@ -12,10 +12,10 @@
 Scope: Node-only synthetic mTLS/SVID validation, credential refresh and safe transport audit; no deployment, Google identity or Python runtime installation.
 
 Prepared base: `70e9ae0157cc7c242478114d4f01af39a9dfb3da`.
-This base revision is not published; verify its remote availability before opening.
+This base revision is available in the public repository (checked 2026-12-29).
 Candidate source: AI Assurance 0.2.1, commit
 `353d374a00b43479870a6dee300dd200529cc60c`, verified locally against an immutable Git bundle.
-This source revision is not published; remote availability must be checked before adoption.
+This source revision is available in the public [ai-assurance](https://github.com/tanya-ok/ai-assurance) repository (checked 2026-12-29).
 The source checkout and CLI must be trusted separately from a target lock.
 
 | Control | Proposed bounded claim | Existing evidence surface |
